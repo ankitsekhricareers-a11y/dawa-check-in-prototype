@@ -1,0 +1,378 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Dawa Check-In Prototype</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday, warm and calm
+   IDEA a weekly pill box: three compartments a day, filled in as doses are confirmed
+   PICTURE the parent's phone with one huge reminder, and the family's pill-box grid coloured by status
+   COLOUR white ground, deep ink, marigold band; status green / red / amber / grey
+   TYPE Mukta (Latin + Devanagari) for everything
+   LAYOUT laptop: phone left, dashboard right; phone/720px: tabs switch between the two */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121212);--ink:light-dark(#1b1a17,#f1efe9);--soft:light-dark(#6b675e,#a9a499);--line:light-dark(#e6e1d6,#33302b);--panel:light-dark(#faf7f0,#1c1a17);--mari:light-dark(#f4a300,#d68f00);--mariInk:#231800;--ok:light-dark(#1d8a4a,#3fbf74);--skip:light-dark(#c8372d,#ef6a5f);--unsure:light-dark(#b87500,#f0b43c);--none:light-dark(#a9a59b,#5c5850);--wait:light-dark(#ffffff,#121212)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Mukta,system-ui,sans-serif;margin:0;overflow-x:clip}
+.band{padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+header.band{background:var(--mari);color:var(--mariInk);padding-block:18px 14px;margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 18px)}
+.hwrap{max-width:1240px;margin:auto;display:flex;flex-wrap:wrap;gap:8px 24px;align-items:end;justify-content:space-between}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.05;letter-spacing:-.02em;margin:0;font-weight:800}
+.sub{margin:4px 0 0;font-size:16px}
+.reset{font:inherit;font-weight:600;background:transparent;border:2px solid var(--mariInk);color:var(--mariInk);border-radius:10px;padding:6px 14px;cursor:pointer;min-height:44px}
+.tabs{display:flex;gap:8px;max-width:1240px;margin:16px auto 0}
+.tabs button{flex:1;font:inherit;font-weight:600;padding:10px;border-radius:12px;border:2px solid var(--line);background:var(--panel);color:var(--ink);min-height:44px;cursor:pointer}
+.tabs button[aria-selected=true]{border-color:var(--ink);background:var(--ink);color:var(--bg)}
+main{max-width:1240px;margin:auto;display:grid;gap:32px;padding-block:24px 48px}
+@media(min-width:1000px){main{grid-template-columns:380px minmax(0,1fr);align-items:start}.tabs{margin-left:calc(380px + 32px)}}
+h2{font-size:24px;line-height:1.1;margin:0 0 4px;letter-spacing:-.01em}
+.cap{color:var(--soft);font-size:14px;margin:0 0 14px}
+.phone{border:10px solid var(--ink);border-radius:40px;background:var(--panel);padding:18px 16px 20px;max-width:380px;margin:auto;box-shadow:0 2px 0 var(--line)}
+.bar{display:flex;justify-content:space-between;font-size:13px;font-weight:600;color:var(--soft);margin-bottom:10px}
+.lang{display:flex;border:2px solid var(--line);border-radius:999px;overflow:hidden}
+.lang button{font:inherit;font-size:14px;font-weight:600;border:0;background:transparent;color:var(--ink);padding:4px 12px;cursor:pointer;min-height:36px}
+.lang button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.hello{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
+.hello b{font-size:20px}
+.due{background:var(--bg);border:2px solid var(--line);border-radius:22px;padding:18px}
+.when{font-size:18px;font-weight:600;color:var(--soft);margin:0}
+.time{font-size:44px;font-weight:800;line-height:1;margin:2px 0 10px;white-space:nowrap}
+.med{display:flex;gap:12px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.pill{width:38px;height:20px;border-radius:10px;flex:none;border:1.5px solid var(--soft);background:linear-gradient(90deg,var(--c1) 50%,var(--c2) 50%)}
+.med strong{font-size:20px;display:block;line-height:1.2}
+.med span{color:var(--soft);font-size:16px}
+.ask{font-size:24px;font-weight:800;margin:14px 0 10px;line-height:1.2}
+.btns{display:grid;gap:10px}
+.btns button{font:inherit;font-size:24px;font-weight:800;min-height:64px;border-radius:16px;border:0;color:#fff;cursor:pointer}
+.btns button:active{transform:translateY(2px)}
+.b-ok{background:var(--ok)}.b-skip{background:var(--skip)}.b-unsure{background:var(--bg)!important;color:var(--ink)!important;border:3px solid var(--unsure)!important}
+.b-some{background:var(--bg)!important;color:var(--skip)!important;border:3px solid var(--skip)!important}
+.btns .choice{display:flex;align-items:center;gap:12px;font:inherit;font-size:20px;font-weight:600;min-height:60px;padding:10px 14px;border-radius:16px;border:2px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;text-align:left}
+.btns .choice.on{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,var(--bg))}
+.choice .box{width:32px;height:32px;flex:none;border-radius:8px;border:2px solid var(--soft);display:grid;place-items:center;font-weight:800;color:#fff}
+.choice.on .box{background:var(--ok);border-color:var(--ok)}
+.btns .undo{color:var(--ink);font-size:18px;font-weight:400;min-height:44px;background:none}
+.btns .choice .box{font-size:20px;line-height:1;font-family:system-ui,sans-serif}
+.btns button:disabled{opacity:.4;cursor:default}
+.s-partial{background:linear-gradient(135deg,var(--ok) 50%,var(--skip) 50%)}
+.alerts li.r{border-color:var(--ink);font-weight:600}
+.thanks{text-align:center;padding:10px 0}
+.thanks .big{font-size:26px;font-weight:800;line-height:1.2;margin:8px 0}
+.undo{font:inherit;font-size:18px;background:none;border:0;color:var(--ink);text-decoration:underline;cursor:pointer;min-height:44px}
+.today{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:6px}
+.today li{display:flex;justify-content:space-between;gap:8px;font-size:17px;padding:6px 10px;border-radius:10px;background:var(--bg)}
+.tag{font-weight:600;white-space:nowrap}
+.finding{font-size:clamp(26px,3.2vw,36px);line-height:1.1;letter-spacing:-.02em;margin:0 0 6px;font-weight:800}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(7em,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin:16px 0 24px}
+.figs div{background:var(--bg);padding:12px 14px}
+.figs b{display:block;font-size:30px;line-height:1.1;font-variant-numeric:tabular-nums}
+.figs span{font-size:14px;color:var(--soft)}
+.goal{font-size:13px;font-weight:600}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px;overflow-x:auto}
+.grid{display:grid;grid-template-columns:auto repeat(7,minmax(34px,1fr));gap:6px;min-width:330px}
+.grid .dh{font-size:13px;text-align:center;color:var(--soft);font-weight:600;line-height:1.2}
+.grid .dh.now{color:var(--ink)}
+.grid .rh{font-size:14px;font-weight:600;align-self:center;padding-right:4px;white-space:nowrap}
+.cell{height:44px;border-radius:12px;border:2px solid transparent;display:grid;place-items:center;font-size:18px;font-weight:800;color:#fff}
+.s-taken{background:var(--ok)}.s-skipped{background:var(--skip)}.s-unsure{background:var(--unsure)}.s-none{background:var(--none)}.s-wait{background:var(--wait);border:2px dashed var(--none);color:var(--soft)}
+.key{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;margin-top:12px}
+.key i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:6px}
+.cols{display:grid;gap:24px;margin-top:24px}
+@media(min-width:720px){.cols{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr)}}
+h3{font-size:18px;margin:0 0 8px}
+.alerts{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.alerts li{border-left:4px solid var(--skip);padding:6px 10px;background:var(--panel);border-radius:0 10px 10px 0;font-size:15px}
+.alerts li.u{border-color:var(--unsure)}.alerts li.n{border-color:var(--none)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{text-align:left;font-size:13px;color:var(--soft);font-weight:600;border-bottom:1px solid var(--line);padding:6px}
+td{padding:6px;border-bottom:1px solid var(--line)}
+td.t{white-space:nowrap}
+.note{font-size:13px;color:var(--soft);margin-top:20px}
+@media(max-width:600px){table{font-size:14px}th,td{padding:6px 4px}.phone{border-width:8px}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:16px}
+.card h3{margin-bottom:12px}
+.fld{display:grid;gap:4px;margin-bottom:12px}
+.fld label,.lbl{font-size:14px;font-weight:600}
+.fld input,.fld select{font:inherit;font-size:16px;padding:9px 12px;border-radius:10px;border:1.5px solid var(--soft);background:var(--bg);color:var(--ink);min-height:44px;width:100%}
+.fld .hint{font-size:13px;color:var(--soft)}
+.err{color:var(--skip);font-size:14px;font-weight:600;margin:0 0 8px}
+.row2{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:0 12px}
+.checks{display:flex;flex-wrap:wrap;gap:8px}
+.checks label{display:flex;align-items:center;gap:6px;border:1.5px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 12px;font-weight:600;cursor:pointer;min-height:44px}
+.checks input{width:18px;height:18px;accent-color:var(--ok)}
+.btn{font:inherit;font-weight:600;font-size:16px;border-radius:10px;padding:8px 16px;min-height:44px;cursor:pointer;border:2px solid var(--ink);background:var(--ink);color:var(--bg)}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+.btn.danger{background:var(--skip);border-color:var(--skip);color:#fff}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.meds{list-style:none;padding:0;margin:0 0 12px;display:grid;gap:8px}
+.meds li{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:12px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;align-items:start}
+.meds .pill{margin-top:4px}
+.meds strong{font-size:17px}
+.meds .d{color:var(--soft);font-size:14px}
+.meds .acts{grid-column:2}
+.who{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:16px;font-size:15px}
+.code{font-size:36px;font-weight:800;letter-spacing:.12em;font-variant-numeric:tabular-nums;margin:4px 0}
+.ok{color:var(--ok);font-weight:600}
+.login{max-width:420px}
+.prefix{display:flex;gap:8px;align-items:center}
+.prefix span{font-weight:600}
+.saved{font-size:13px;color:var(--ok);font-weight:600;min-height:20px}
+.s-off{background:transparent}
+@media(min-width:760px){.setup{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:16px;align-items:start}}
+@media(min-width:1000px){#tab-parent{display:none}}
+</style>
+
+<header class="band">
+  <div class="hwrap">
+    <div>
+      <h1>Dawa Check-In</h1>
+      <p class="sub">Clickable prototype: the family sets up medicines, the parent answers reminders, and the dashboard updates.</p>
+    </div>
+    <button class="reset" id="reset">Reset demo</button>
+  </div>
+</header>
+
+<div class="band">
+  <div class="tabs" role="tablist">
+    <button role="tab" id="tab-parent" data-v="parent">Parent's phone</button>
+    <button role="tab" id="tab-family" data-v="family">Dashboard</button>
+    <button role="tab" id="tab-setup" data-v="setup">Setup</button>
+  </div>
+  <main>
+    <section id="parent" aria-label="Parent's phone">
+      <h2 id="ptitle">Parent's phone</h2>
+      <p class="cap">What the parent sees when a dose is due.</p>
+      <div class="phone">
+        <div class="bar"><span id="clock"></span><div class="lang"><button id="l-en" aria-pressed="true">English</button><button id="l-hi" aria-pressed="false">हिंदी</button></div></div>
+        <div id="screen"></div>
+      </div>
+    </section>
+    <div id="right">
+      <section id="family" aria-label="Family dashboard">
+        <div id="famlogin"></div>
+        <div id="fambody">
+          <h2 id="ftitle">Family dashboard</h2>
+          <p class="cap">What the son or daughter sees, from anywhere.</p>
+          <p class="finding" id="finding"></p>
+          <div class="figs" id="figs"></div>
+          <h3>Last 7 days</h3>
+          <div class="box"><div class="grid" id="grid"></div>
+            <div class="key"><span><i class="s-taken"></i>Taken</span><span><i class="s-partial"></i>Some taken</span><span><i class="s-skipped"></i>Skipped</span><span><i class="s-unsure"></i>Not sure</span><span><i class="s-none"></i>No response</span><span><i class="s-wait" style="border-width:1px"></i>Not yet answered</span></div>
+          </div>
+          <div class="cols">
+            <div><h3>Needs attention</h3><ul class="alerts" id="alerts"></ul></div>
+            <div><h3>Recent check-ins</h3><div style="overflow-x:auto"><table><thead><tr><th>When</th><th>Dose</th><th>Answer</th></tr></thead><tbody id="log"></tbody></table></div></div>
+          </div>
+        </div>
+      </section>
+      <section id="setup" aria-label="Setup" hidden></section>
+      <p class="note">Sample data for a demo. There is no real login, and nothing is sent anywhere; everything is saved only in this browser.</p>
+    </div>
+  </main>
+</div>
+
+<script>
+{
+const SLOT_DEF=[{id:'m',en:'Morning',hi:'सुबह'},{id:'a',en:'Afternoon',hi:'दोपहर'},{id:'n',en:'Night',hi:'रात'}];
+const COLORS={'white-blue':['#ffffff','#3d6fd8','White and blue'],white:['#ffffff','#ffffff','White'],yellow:['#f0c419','#f0c419','Yellow'],pink:['#e05a8a','#ffffff','Pink and white'],orange:['#f08a24','#f08a24','Orange'],green:['#3aa76d','#3aa76d','Green']};
+const QTY={'0.5':['Half a tablet','आधी गोली'],'1':['1 tablet','1 गोली'],'2':['2 tablets','2 गोलियाँ']};
+const FOOD={after:['after food','खाने के बाद'],before:['before food','खाने से पहले'],empty:['on an empty stomach','खाली पेट'],any:['any time','कभी भी']};
+const WHY=['out','nowant','unwell','other'];
+const T={
+  en:{hello:'Namaste',ask:'Did you take it?',askMany:'Did you take them?',taken:'Taken',some:'Took only some',skipped:'Skipped',unsure:'Not sure',pick:'Tap the ones you took',done:'Done',back:'Back',whyQ:'Why not',why:{out:'Medicine finished',nowant:"Didn't feel like it",unwell:'Felt unwell after it',other:'Other reason'},
+    thanks:{taken:'Thank you! Well done.',partial:'Okay. {c} will know which one you missed.',skipped:'Okay. {c} will know.',unsure:'Okay. {c} will call to check.'},refill:'{c} will arrange more medicine.',told:'{c} has been told.',next:'Next medicine',undo:'Undo',alldone:'All medicines done for today',seeYou:'See you tomorrow.',none:'No medicines set up yet. {c} can add them.',status:{taken:'✓ Taken',partial:'½ Some taken',skipped:'✗ Skipped',unsure:'? Not sure',wait:'Waiting'}},
+  hi:{hello:'नमस्ते',ask:'क्या आपने दवा ली?',askMany:'क्या आपने दवाएँ लीं?',taken:'ले ली',some:'कुछ ही ली',skipped:'नहीं ली',unsure:'पक्का नहीं',pick:'जो दवा ली, उस पर दबाएँ',done:'हो गया',back:'पीछे',whyQ:'क्यों नहीं ली',why:{out:'दवा ख़त्म हो गई',nowant:'लेने का मन नहीं था',unwell:'लेने के बाद तबीयत ठीक नहीं लगी',other:'कोई और वजह'},
+    thanks:{taken:'धन्यवाद! बहुत अच्छे।',partial:'ठीक है। {c} को पता चल जाएगा कि कौन सी दवा छूटी।',skipped:'ठीक है। {c} को पता चल जाएगा।',unsure:'ठीक है। {c} फ़ोन करके पूछेंगे।'},refill:'{c} नई दवा मंगवा देंगे।',told:'{c} को बता दिया है।',next:'अगली दवा',undo:'वापस लें',alldone:'आज की सभी दवाएँ हो गईं',seeYou:'कल मिलते हैं।',none:'अभी कोई दवा नहीं जोड़ी गई।',status:{taken:'✓ ले ली',partial:'½ कुछ ली',skipped:'✗ नहीं ली',unsure:'? पक्का नहीं',wait:'बाकी'}}
+};
+const LBL={taken:'Taken',partial:'Some taken',skipped:'Skipped',unsure:'Not sure',none:'No response'};
+const WHYEN={out:'medicine finished',nowant:"didn't feel like it",unwell:'felt unwell after it',other:'other reason'};
+const SYM={taken:'✓',partial:'½',skipped:'✗',unsure:'?',none:'–',wait:'',off:''};
+const VAR={taken:'ok',partial:'skip',skipped:'skip',unsure:'unsure',none:'soft'};
+const KEY='dawa-demo-v3';
+let mem=null,F=null,view='family',LG={step:'phone'},EDIT=null,CONF=null,ERR='';
+const load=()=>{try{const s=localStorage.getItem(KEY);if(s)return JSON.parse(s)}catch(e){}return mem};
+const save=d=>{mem=d;try{localStorage.setItem(KEY,JSON.stringify(d))}catch(e){}};
+const day0=()=>{const d=new Date();d.setHours(0,0,0,0);return d};
+const dkey=d=>d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=v=>{const[h,m]=v.split(':').map(Number);return`${h%12||12}:${String(m).padStart(2,'0')} ${h<12?'AM':'PM'}`};
+const mname=m=>(m.name+' '+(m.strength||'')).trim();
+const $=id=>document.getElementById(id);
+
+function seed(){
+  const meds=[
+    {id:1,name:'Metformin',strength:'500 mg',qty:'1',slots:['m','a'],food:'after',purpose:'for sugar',color:'white-blue'},
+    {id:2,name:'Amlodipine',strength:'5 mg',qty:'1',slots:['m'],food:'any',purpose:'for BP',color:'yellow'},
+    {id:3,name:'Atorvastatin',strength:'10 mg',qty:'1',slots:['n'],food:'after',purpose:'for cholesterol',color:'pink'}];
+  const D={lang:'en',auth:null,parent:{name:'Kamla-ji',phone:'9876543210',lang:'en'},carer:'Rohit',times:{m:'08:00',a:'14:00',n:'21:00'},meds,code:'482 719',nextId:4,hist:{},last:null};
+  const pat=['taken','taken','taken','taken','skipped','taken','taken','unsure','taken','none','taken','taken','taken','taken','none','partial','taken','taken'];
+  const why={4:'nowant',15:'out'},mins=[8,14,31,5,22,47,12,9,26,3,18,35,11,40,7,16,29,4];
+  const sl=slotsOf(D),t0=day0();let k=0;
+  for(let i=6;i>=1;i--){const d=new Date(t0);d.setDate(d.getDate()-i);const day=D.hist[dkey(d)]={};
+    sl.forEach(s=>{const st=pat[k],names=s.meds.map(mname);const r={st,meds:names};
+      if(st!=='none')r.at=s.time.replace(':00',':'+String(mins[k]).padStart(2,'0'));
+      if(st==='partial')r.took=[true,false];if(st==='skipped')r.took=names.map(()=>false);if(why[k])r.why=why[k];day[s.id]=r;k++})}
+  D.hist[dkey(t0)]={};
+  return D;
+}
+function slotsOf(d){return SLOT_DEF.map(s=>({...s,time:fmt(d.times[s.id]),meds:d.meds.filter(m=>m.slots.includes(s.id))})).filter(s=>s.meds.length)}
+let D=load();
+if(!D||!D.meds)D=seed(),save(D);
+if(!D.hist[dkey(day0())])D.hist[dkey(day0())]={},D.last=null,save(D);
+const today=()=>D.hist[dkey(day0())];
+const SL=()=>slotsOf(D);
+const dueSlot=()=>SL().find(x=>!today()[x.id]);
+const nowStr=()=>new Date().toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'}).toUpperCase();
+const C=s=>s.replaceAll('{c}',esc(D.carer));
+const missed=r=>(r.meds||[]).filter((n,i)=>r.took&&!r.took[i]);
+
+/* ---------- parent's phone ---------- */
+function record(r){const s=dueSlot();if(!s)return;r.at=nowStr();r.meds=s.meds.map(mname);today()[s.id]=r;D.last={slot:s.id,st:r.st,why:r.why};F=null;save(D);render()}
+function tap(a){const s=dueSlot();if(!s)return;
+  if(a==='taken')record({st:'taken',took:s.meds.map(()=>true)});
+  else if(a==='unsure')record({st:'unsure'});
+  else if(a==='some'){F={step:'pick',took:s.meds.map(()=>false)};renderPhone()}
+  else if(a==='skipped'){F={step:'why',st:'skipped',took:s.meds.map(()=>false)};renderPhone()}}
+function undo(){if(!D.last)return;delete today()[D.last.slot];D.last=null;save(D);render()}
+const medRow=(m,L,extra='')=>`<div class="pill" style="--c1:${COLORS[m.color][0]};--c2:${COLORS[m.color][1]}"></div><div style="text-align:left"><strong>${esc(mname(m))}</strong>${extra}</div>`;
+const medNote=(m,L)=>{const i=L==='en'?0:1;return esc([QTY[m.qty][i],FOOD[m.food][i],m.purpose].filter(Boolean).join(', '))};
+
+function renderPhone(){
+  const L=D.lang,t=T[L],sl=SL(),due=dueSlot();
+  $('l-en').setAttribute('aria-pressed',L==='en');$('l-hi').setAttribute('aria-pressed',L==='hi');
+  $('clock').textContent=nowStr();
+  $('ptitle').textContent=`${D.parent.name||'Parent'}'s phone`;
+  let h=`<div class="hello"><b>${t.hello}, ${esc(D.parent.name)}</b></div>`;
+  if(!sl.length)h+=`<div class="due thanks"><p class="big">${C(t.none)}</p></div>`;
+  else if(D.last){const st=D.last.st;h+=`<div class="due thanks"><div class="cell s-${st}" style="width:64px;height:64px;margin:auto;font-size:32px;border-radius:50%">${SYM[st]}</div><p class="big">${C(t.thanks[st])}</p><p style="margin:0">${D.last.why==='out'?C(t.refill):st==='taken'?'':C(t.told)}</p><button class="undo" id="undo">${t.undo}</button>${due?`<p style="margin:6px 0 0;color:var(--soft)">${t.next}: ${due[L]}, ${due.time}</p><button class="undo" id="go">OK</button>`:''}</div>`}
+  else if(due&&F&&F.step==='pick'){const n=F.took.filter(Boolean).length;
+    h+=`<div class="due"><p class="when">${due[L]} · ${due.time}</p><p class="ask" style="margin-top:4px">${t.pick}</p><div class="btns">${due.meds.map((m,i)=>`<button class="choice${F.took[i]?' on':''}" data-pick="${i}" aria-pressed="${F.took[i]}"><span class="box">${F.took[i]?'✓':''}</span>${medRow(m,L)}</button>`).join('')}<button class="b-ok" id="pickdone"${n?'':' disabled'}>${t.done}</button><button class="undo" id="back">${t.back}</button></div></div>`}
+  else if(due&&F&&F.step==='why'){const miss=due.meds.filter((m,i)=>!F.took[i]);
+    h+=`<div class="due"><p class="when">${due[L]} · ${due.time}</p><p class="ask" style="margin-top:4px">${t.whyQ}?</p>${miss.map(m=>`<div class="med">${medRow(m,L)}</div>`).join('')}<div class="btns" style="margin-top:10px">${WHY.map(w=>`<button class="choice" data-why="${w}">${t.why[w]}</button>`).join('')}<button class="undo" id="back">${t.back}</button></div></div>`}
+  else if(due){h+=`<div class="due"><p class="when">${due[L]}</p><p class="time">${due.time}</p>${due.meds.map(m=>`<div class="med">${medRow(m,L,`<span>${medNote(m,L)}</span>`)}</div>`).join('')}<p class="ask">${due.meds.length>1?t.askMany:t.ask}</p><div class="btns"><button class="b-ok" data-a="taken">${t.taken}</button>${due.meds.length>1?`<button class="b-some" data-a="some">${t.some}</button>`:''}<button class="b-skip" data-a="skipped">${t.skipped}</button><button class="b-unsure" data-a="unsure">${t.unsure}</button></div></div>`}
+  else h+=`<div class="due thanks"><p class="big">${t.alldone}</p><p>${t.seeYou}</p></div>`;
+  if(sl.length)h+=`<ul class="today">${sl.map(s=>{const r=today()[s.id];return`<li><span>${s[L]} · ${s.time}</span><span class="tag" style="color:${r?`var(--${VAR[r.st]})`:'var(--soft)'}">${r?t.status[r.st]:t.status.wait}</span></li>`}).join('')}</ul>`;
+  const sc=$('screen');sc.innerHTML=h;
+  sc.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>tap(b.dataset.a));
+  sc.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>{const i=+b.dataset.pick;F.took[i]=!F.took[i];renderPhone()});
+  sc.querySelectorAll('[data-why]').forEach(b=>b.onclick=()=>record({st:F.st,took:F.took,why:b.dataset.why}));
+  const pd=$('pickdone');if(pd)pd.onclick=()=>{if(F.took.every(Boolean))record({st:'taken',took:F.took});else F={step:'why',st:'partial',took:F.took},renderPhone()};
+  const bk=$('back');if(bk)bk.onclick=()=>{F=F.st==='partial'?{step:'pick',took:F.took}:null;renderPhone()};
+  const u=$('undo');if(u)u.onclick=undo;
+  const g=$('go');if(g)g.onclick=()=>{D.last=null;save(D);render()};
+}
+
+/* ---------- sign in (demo) ---------- */
+function loginCard(){
+  const e=LG.err?`<p class="err">${esc(LG.err)}</p>`:'';
+  if(LG.step==='phone')return`<div class="card login"><h2>Sign in</h2><p class="cap">Family members sign in with their mobile number.</p>${e}<div class="fld"><label for="lg-phone">Your mobile number</label><div class="prefix"><span>+91</span><input id="lg-phone" type="tel" inputmode="numeric" maxlength="10" placeholder="98765 43210" value="${esc(LG.phone||'')}"></div></div><button class="btn" id="lg-send">Send code</button></div>`;
+  return`<div class="card login"><h2>Enter the code</h2><p class="cap">We sent a 4-digit code to +91 ${esc(LG.phone)}. In this demo, any 4 digits work.</p>${e}<div class="fld"><label for="lg-code">Code</label><input id="lg-code" type="text" inputmode="numeric" maxlength="4" autocomplete="one-time-code"></div><div class="acts"><button class="btn" id="lg-ok">Sign in</button><button class="btn ghost" id="lg-back">Change number</button></div></div>`;
+}
+function bindLogin(root){
+  const s=root.querySelector('#lg-send');if(s)s.onclick=()=>{const v=root.querySelector('#lg-phone').value.replace(/\D/g,'');LG={step:/^[6-9]\d{9}$/.test(v)?'code':'phone',phone:v,err:/^[6-9]\d{9}$/.test(v)?'':'Enter a 10-digit Indian mobile number.'};renderRight()};
+  const o=root.querySelector('#lg-ok');if(o)o.onclick=()=>{const v=root.querySelector('#lg-code').value;if(!/^\d{4}$/.test(v)){LG.err='Enter the 4-digit code.';return renderRight()}D.auth={phone:LG.phone};LG={step:'phone'};save(D);renderRight()};
+  const b=root.querySelector('#lg-back');if(b)b.onclick=()=>{LG={step:'phone',phone:LG.phone};renderRight()};
+}
+
+/* ---------- dashboard ---------- */
+function renderFamily(){
+  if(!D.auth){$('fambody').hidden=true;$('famlogin').innerHTML=loginCard();bindLogin($('famlogin'));return}
+  $('fambody').hidden=false;$('famlogin').innerHTML='';
+  $('ftitle').textContent=`${D.carer}'s dashboard`;
+  const t0=day0(),days=[],active=SL().map(s=>s.id);
+  for(let i=6;i>=0;i--){const d=new Date(t0);d.setDate(d.getDate()-i);days.push(d)}
+  const c={taken:0,partial:0,skipped:0,unsure:0,none:0},rows=[];let due=0;
+  days.forEach((d,i)=>SLOT_DEF.forEach(s=>{const r=(D.hist[dkey(d)]||{})[s.id];if(r){c[r.st]++;due++;rows.push({d,s,r,i})}}));
+  const known=due?Math.round(100*(due-c.none)/due):0;
+  $('finding').textContent=due?`${D.parent.name} took every tablet at ${c.taken} of ${due} check-ins this week`:`No check-ins yet this week`;
+  $('figs').innerHTML=[['Taken',c.taken,'ok'],['Some taken',c.partial,'skip'],['Skipped',c.skipped,'skip'],['Not sure',c.unsure,'unsure'],['No response',c.none,'none']].map(([l,v,k])=>`<div><b style="color:var(--${k})">${v}</b><span>${l}</span></div>`).join('')+`<div><b>${known}%</b><span>Answered</span> <span class="goal" style="color:var(--${known>=80?'ok':'skip'})">goal 80%</span></div>`;
+  const wd=d=>d.toLocaleDateString('en-IN',{weekday:'short'}),dm=d=>d.getDate();
+  let g='<div></div>'+days.map((d,i)=>`<div class="dh${i===6?' now':''}">${i===6?'Today':wd(d)}<br>${dm(d)}</div>`).join('');
+  SLOT_DEF.filter(s=>active.includes(s.id)||rows.some(x=>x.s.id===s.id)).forEach(s=>{g+=`<div class="rh">${s.en}</div>`+days.map((d,i)=>{const r=(D.hist[dkey(d)]||{})[s.id];const st=r?r.st:(i===6&&active.includes(s.id)?'wait':'off');return`<div class="cell s-${st}" title="${esc(s.en+' '+wd(d)+': '+(r?LBL[r.st]:st==='wait'?'Not yet answered':'No dose'))}">${SYM[st]}</div>`}).join('')});
+  $('grid').innerHTML=g;
+  const when=x=>x.i===6?'Today':wd(x.d)+' '+dm(x.d);
+  const nm=a=>esc(a.map(n=>n.split(' ')[0]).join(' + '));
+  const say=x=>{const r=x.r,w=r.why?` Reason: ${WHYEN[r.why]}.`:'';
+    if(r.st==='partial')return`Took ${nm(r.meds.filter((n,i)=>r.took[i]))}, missed ${nm(missed(r))}.${w}`;
+    if(r.st==='skipped')return`Skipped ${nm(r.meds)}.${w}`;
+    if(r.st==='unsure')return'Not sure if taken. Worth a call.';return'No reply after 2 hours.'};
+  const bad=rows.filter(x=>x.r.st!=='taken').reverse();
+  const refill=[...new Set(bad.filter(x=>x.r.why==='out'&&x.i>=4).flatMap(x=>missed(x.r)))];
+  let al=refill.map(m=>`<li class="r"><b>Refill needed:</b> ${esc(m)} has run out.</li>`).join('');
+  al+=bad.slice(0,5).map(x=>`<li class="${x.r.st==='unsure'?'u':x.r.st==='none'?'n':''}"><b>${when(x)}, ${x.s.en.toLowerCase()}:</b> ${say(x)}</li>`).join('');
+  $('alerts').innerHTML=al||'<li style="border-color:var(--ok)">Nothing to worry about this week.</li>';
+  $('log').innerHTML=rows.slice().reverse().slice(0,8).map(x=>`<tr><td class="t">${when(x)}${x.r.at?', '+esc(x.r.at):''}</td><td>${x.s.en} (${nm(x.r.meds||[])})</td><td style="color:var(--${VAR[x.r.st]});font-weight:600">${LBL[x.r.st]}${x.r.st==='partial'?`<br><span style="font-weight:400;color:var(--soft)">missed ${nm(missed(x.r))}</span>`:''}</td></tr>`).join('');
+}
+
+/* ---------- setup ---------- */
+function medForm(m){
+  const opt=(o,v,f)=>Object.entries(o).map(([k,a])=>`<option value="${k}"${k===v?' selected':''}>${f(a)}</option>`).join('');
+  return`<div class="card" id="medform" style="background:var(--bg)"><h3>${m.id?'Edit medicine':'Add a medicine'}</h3>${ERR?`<p class="err">${esc(ERR)}</p>`:''}
+  <div class="row2"><div class="fld"><label for="mf-name">Medicine name</label><input id="mf-name" value="${esc(m.name)}" placeholder="e.g. Telmisartan"></div>
+  <div class="fld"><label for="mf-str">Strength</label><input id="mf-str" value="${esc(m.strength)}" placeholder="e.g. 40 mg"></div></div>
+  <div class="lbl">When</div><div class="checks" style="margin:4px 0 12px">${SLOT_DEF.map(s=>`<label><input type="checkbox" data-slot="${s.id}"${m.slots.includes(s.id)?' checked':''}>${s.en} (${fmt(D.times[s.id])})</label>`).join('')}</div>
+  <div class="row2"><div class="fld"><label for="mf-qty">How many</label><select id="mf-qty">${opt(QTY,m.qty,a=>a[0])}</select></div>
+  <div class="fld"><label for="mf-food">Food</label><select id="mf-food">${opt(FOOD,m.food,a=>a[0][0].toUpperCase()+a[0].slice(1))}</select></div></div>
+  <div class="row2"><div class="fld"><label for="mf-purpose">What it's for (optional)</label><input id="mf-purpose" value="${esc(m.purpose)}" placeholder="e.g. for BP"></div>
+  <div class="fld"><label for="mf-color">Tablet colour</label><select id="mf-color">${opt(COLORS,m.color,a=>a[2])}</select><span class="hint">Helps the parent spot the right tablet.</span></div></div>
+  <div class="acts"><button class="btn" id="mf-save">Save medicine</button><button class="btn ghost" id="mf-cancel">Cancel</button></div></div>`;
+}
+function renderSetup(){
+  const el=$('setup');
+  if(!D.auth){el.innerHTML=loginCard();bindLogin(el);return}
+  const p=D.parent;
+  const medList=D.meds.length?`<ul class="meds">${D.meds.map(m=>`<li>${medRow(m,'en')}<div style="grid-column:2" class="d">${medNote(m,'en')} · ${m.slots.map(id=>SLOT_DEF.find(s=>s.id===id).en).join(', ')}</div><div class="acts">${CONF===m.id?`<span style="align-self:center">Remove ${esc(m.name)}?</span><button class="btn danger" data-rmyes="${m.id}">Yes, remove</button><button class="btn ghost" data-rmno>Keep</button>`:`<button class="btn ghost" data-edit="${m.id}">Edit</button><button class="btn ghost" data-rm="${m.id}">Remove</button>`}</div></li>`).join('')}</ul>`:'<p class="cap">No medicines yet. Add the first one below.</p>';
+  el.innerHTML=`<h2>Setup</h2><p class="cap">Where the son or daughter adds the parent and their medicines. Changes show on the parent's phone straight away.</p>
+  <div class="who"><span>Signed in as <b>+91 ${esc(D.auth.phone)}</b></span><button class="btn ghost" id="signout">Sign out</button></div>
+  <div class="setup"><div>
+    <div class="card"><h3>You</h3><div class="fld"><label for="sf-carer">Your name</label><input id="sf-carer" value="${esc(D.carer)}"><span class="hint">The parent sees this, e.g. "Rohit will call to check."</span></div></div>
+    <div class="card"><h3>Parent</h3>
+      <div class="fld"><label for="sf-name">Name, as you'd greet them</label><input id="sf-name" value="${esc(p.name)}"></div>
+      <div class="fld"><label for="sf-phone">Mobile number</label><div class="prefix"><span>+91</span><input id="sf-phone" type="tel" inputmode="numeric" maxlength="10" value="${esc(p.phone)}"></div></div>
+      <div class="fld"><label for="sf-lang">Reminder language</label><select id="sf-lang"><option value="en"${D.lang==='en'?' selected':''}>English</option><option value="hi"${D.lang==='hi'?' selected':''}>हिंदी (Hindi)</option></select></div>
+      <div class="saved" id="saved"></div></div>
+    <div class="card"><h3>Reminder times</h3><div class="row2">${SLOT_DEF.map(s=>`<div class="fld"><label for="sf-t-${s.id}">${s.en}</label><input type="time" id="sf-t-${s.id}" value="${D.times[s.id]}"></div>`).join('')}</div></div>
+    <div class="card"><h3>Link ${esc(p.name)}'s phone</h3><p style="margin:0">On the parent's phone, open Dawa Check-In and type this code:</p><p class="code">${D.code}</p><p class="ok" style="margin:0">✓ Linked: the phone on this page</p><p class="cap" style="margin:6px 0 0">Later, reminders can go to their WhatsApp number instead.</p></div>
+  </div><div>
+    <div class="card"><h3>Medicines (${D.meds.length})</h3>${medList}${EDIT?medForm(EDIT):`<button class="btn" id="addmed">+ Add a medicine</button>`}</div>
+  </div></div>`;
+  const ch=(id,f)=>{const i=$(id);if(i)i.onchange=()=>{f(i.value);save(D);renderPhone();renderFamily();$('saved').textContent='✓ Saved'}};
+  ch('sf-carer',v=>D.carer=v.trim()||'Family');ch('sf-name',v=>D.parent.name=v.trim()||'Parent');
+  ch('sf-phone',v=>D.parent.phone=v.replace(/\D/g,''));ch('sf-lang',v=>D.lang=v);
+  SLOT_DEF.forEach(s=>ch('sf-t-'+s.id,v=>{if(v)D.times[s.id]=v}));
+  $('signout').onclick=()=>{D.auth=null;EDIT=null;save(D);renderRight()};
+  const a=$('addmed');if(a)a.onclick=()=>{EDIT={name:'',strength:'',qty:'1',slots:[],food:'after',purpose:'',color:'white'};ERR='';renderSetup();$('mf-name').focus()};
+  el.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{EDIT={...D.meds.find(m=>m.id==b.dataset.edit)};ERR='';CONF=null;renderSetup()});
+  el.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{CONF=+b.dataset.rm;renderSetup()});
+  el.querySelectorAll('[data-rmno]').forEach(b=>b.onclick=()=>{CONF=null;renderSetup()});
+  el.querySelectorAll('[data-rmyes]').forEach(b=>b.onclick=()=>{D.meds=D.meds.filter(m=>m.id!=b.dataset.rmyes);CONF=null;F=null;save(D);render()});
+  const sv=$('mf-save');if(sv)sv.onclick=()=>{
+    const m={...EDIT,name:$('mf-name').value.trim(),strength:$('mf-str').value.trim(),qty:$('mf-qty').value,food:$('mf-food').value,purpose:$('mf-purpose').value.trim(),color:$('mf-color').value,slots:[...el.querySelectorAll('[data-slot]:checked')].map(c=>c.dataset.slot)};
+    if(!m.name){ERR='Type the medicine name.';EDIT=m;return renderSetup()}
+    if(!m.slots.length){ERR='Pick at least one time of day.';EDIT=m;return renderSetup()}
+    if(m.id)D.meds=D.meds.map(x=>x.id===m.id?m:x);else m.id=D.nextId++,D.meds.push(m);
+    EDIT=null;ERR='';F=null;save(D);render()};
+  const cn=$('mf-cancel');if(cn)cn.onclick=()=>{EDIT=null;ERR='';renderSetup()};
+}
+
+/* ---------- layout ---------- */
+const wide=()=>matchMedia('(min-width:1000px)').matches;
+function renderRight(){
+  const v=wide()&&view==='parent'?'family':view;
+  $('parent').hidden=!wide()&&v!=='parent';
+  $('family').hidden=v!=='family';$('setup').hidden=v!=='setup';
+  document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));
+  if(v==='family')renderFamily();if(v==='setup')renderSetup();
+}
+function render(){renderPhone();renderRight()}
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{view=b.dataset.v;render()});
+$('l-en').onclick=()=>{D.lang='en';save(D);render()};
+$('l-hi').onclick=()=>{D.lang='hi';save(D);render()};
+$('reset').onclick=()=>{D=seed();F=null;EDIT=null;CONF=null;LG={step:'phone'};save(D);render()};
+matchMedia('(min-width:1000px)').addEventListener('change',render);
+render();
+setInterval(()=>{const c=$('clock');if(c)c.textContent=nowStr()},30000);
+}
+</script>
+
+</body></html>
